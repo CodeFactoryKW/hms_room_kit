@@ -166,35 +166,17 @@ class Utilities {
     return _toastColors[2 - index];
   }
 
-  ///This function gets permissions for the camera,microphone and bluetooth headphones
+  ///FULL patch (see PATCH.md): camera and microphone only. Upstream also
+  ///requests bluetooth (iOS), bluetoothConnect and phone (Android); a private
+  ///lesson needs neither, and each extra prompt is one more thing a student
+  ///can refuse before reaching the teacher.
   static Future<bool> getPermissions() async {
-    ///We request the permissions for the camera,microphone and bluetooth
     await Permission.camera.request();
     await Permission.microphone.request();
-    if (Platform.isIOS) {
-      await Permission.bluetooth.request();
-    }
-    if (Platform.isAndroid) {
-      await Permission.bluetoothConnect.request();
-    }
-    await Permission.phone.request();
 
-    ///We check if the permissions are granted
-    ///If they are granted we return true
-    ///Else we return false
-    if (Platform.isIOS) {
-      if (await Permission.camera.isGranted &&
-          await Permission.microphone.isGranted &&
-          await Permission.bluetooth.isGranted) {
-        return true;
-      }
-    } else if (Platform.isAndroid) {
-      if (await Permission.camera.isGranted &&
-          await Permission.microphone.isGranted &&
-          await Permission.bluetoothConnect.isGranted &&
-          await Permission.phone.isGranted) {
-        return true;
-      }
+    if (await Permission.camera.isGranted &&
+        await Permission.microphone.isGranted) {
+      return true;
     }
 
     ///We open the app settings if the user has permanently denied the permissions
@@ -205,42 +187,17 @@ class Utilities {
     bool isMicrophonePermissionsDenied =
         (await Permission.microphone.isDenied &&
         !await Permission.microphone.shouldShowRequestRationale);
-    bool isBluetoothPermissionsDenied = false;
-    bool isPhonePermissionDenied = Platform.isAndroid
-        ? (await Permission.phone.isDenied &&
-              !await Permission.phone.shouldShowRequestRationale)
-        : false;
-    if (Platform.isIOS) {
-      isBluetoothPermissionsDenied =
-          await Permission.bluetooth.isPermanentlyDenied;
-    } else if (Platform.isAndroid) {
-      isBluetoothPermissionsDenied =
-          await Permission.bluetoothConnect.isPermanentlyDenied;
-    }
-
-    ///We open the app settings if the user has permanently denied the permissions
-    ///based on the platform
-    if (isCameraPermissionsDenied ||
-        isMicrophonePermissionsDenied ||
-        isBluetoothPermissionsDenied ||
-        isPhonePermissionDenied) {
+    if (isCameraPermissionsDenied || isMicrophonePermissionsDenied) {
       await openAppSettings();
-      return false;
     }
-
     return false;
   }
 
-  ///This method checks for the permissions for the camera,microphone and bluetooth
+  ///This method checks for the camera and microphone permissions (FULL patch)
   ///Based on this we route the screens.
   static Future<bool> checkPermissions() async {
-    if (await Permission.camera.isGranted &&
-        await Permission.microphone.isGranted &&
-        (await Permission.bluetoothConnect.isGranted ||
-            await Permission.bluetooth.isGranted)) {
-      return true;
-    }
-    return false;
+    return await Permission.camera.isGranted &&
+        await Permission.microphone.isGranted;
   }
 
   ///This method is used to get names for the audio devices
